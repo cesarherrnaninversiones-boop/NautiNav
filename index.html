@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>NautiNav - Mapa Marítimo</title>
+    
+    <!-- Dependencias de Leaflet.js -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    
+    <!-- Dependencia para la capa de viento -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet-velocity@1.4.3/dist/leaflet-velocity.css" />
+    <script src="https://unpkg.com/leaflet-velocity@1.4.3/dist/leaflet-velocity.js"></script>
+
+    <!-- Hoja de estilos principal -->
+    <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+
+    <!-- Contenedor principal del mapa -->
+    <div id="map"></div>
+    
+    <!-- Contenedor para mensajes de carga y errores -->
+    <div id="message-container">
+        <p id="message">Iniciando NautiNav...</p>
+        <p id="message-details"></p>
+    </div>
+    
+    <!-- Panel de información de navegación (esquina superior izquierda) -->
+    <div id="info-widget">
+        <strong>Info de Navegación</strong>
+        <span id="coords-info">Coords: --</span><br>
+        <span id="wind-info">Viento: --</span><br>
+        <span id="temp-info">Temp: --</span><br>
+        <span id="pressure-info">Presión: --</span>
+    </div>
+
+    <!-- Panel de control de capas de clima (esquina superior derecha) -->
+    <div id="weather-layers-panel">
+        <button class="weather-layer-btn" data-layer="wind" title="Viento">
+            <svg viewBox="0 0 24 24"><path fill="currentColor" d="M9.5,4A2.5,2.5 0 0,1 12,6.5A2.5,2.5 0 0,1 9.5,9A2.5,2.5 0 0,1 7,6.5A2.5,2.5 0 0,1 9.5,4M15,10H3.5A2.5,2.5 0 0,0 1,12.5A2.5,2.5 0 0,0 3.5,15H15V18H19V10H15M3.5,13A1,1 0 0,1 2.5,12A1,1 0 0,1 3.5,11H13V13H3.5Z" /></svg>
+            <span>Viento</span>
+        </button>
+        <button class="weather-layer-btn" data-layer="rain" title="Lluvia">
+            <svg viewBox="0 0 24 24"><path fill="currentColor" d="M18,10C18,6.69 15.31,4 12,4C8.69,4 6,6.69 6,10C6,11.5 6.5,12.88 7.33,14H6C4.89,14 4,14.9 4,16S4.89,18 6,18H18C19.11,18 20,17.1 20,16S19.11,14 18,14H16.67C17.5,12.88 18,11.5 18,10M12,18H10V20H12V18M16,18H14V20H16V18Z" /></svg>
+            <span>Lluvia</span>
+        </button>
+        <button class="weather-layer-btn" data-layer="temp" title="Temperatura">
+            <svg viewBox="0 0 24 24"><path fill="currentColor" d="M12,20A5,5 0 0,0 17,15V5C17,3.34 15.66,2 14,2C13.45,2 12.94,2.15 12.5,2.4L12,2.68L11.5,2.4C11.06,2.15 10.55,2 10,2C8.34,2 7,3.34 7,5V15A5,5 0 0,0 12,20M12,4.46C12.24,4.46 12.47,4.5 12.68,4.58L13,4.72V5A1,1 0 0,0 12,6A1,1 0 0,0 11,5V4.72L11.32,4.58C11.53,4.5 11.76,4.46 12,4.46M10,5C10,4.45 10.45,4 11,4H13C13.55,4 14,4.45 14,5V10H10V5Z" /></svg>
+            <span>Temp</span>
+        </button>
+        <button class="weather-layer-btn" data-layer="clouds" title="Nubes">
+            <svg viewBox="0 0 24 24"><path fill="currentColor" d="M18,10C18,6.69 15.31,4 12,4C8.69,4 6,6.69 6,10H18Z" /></svg>
+            <span>Nubes</span>
+        </button>
+    </div>
+
+    <!-- Botones de acción flotantes -->
+    <div class="fab-container">
+        <div id="clear-route-fab-wrapper" class="fab-wrapper">
+            <span class="fab-label">Eliminar Ruta</span>
+            <button id="clear-route-fab" class="fab">
+                 <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+            </button>
+        </div>
+        <div id="plan-route-fab-wrapper" class="fab-wrapper">
+             <span class="fab-label">Trazar Ruta</span>
+            <button id="plan-route-fab" class="fab">
+                <svg xmlns="http://www.w3.org/2000/svg" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"></circle><circle cx="12" cy="12" r="3"></circle><line x1="12" y1="1" x2="12" y2="3"></line><line x1="12" y1="21" x2="12" y2="23"></line><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line><line x1="1" y1="12" x2="3" y2="12"></line><line x1="21" y1="12" x2="23" y2="12"></line><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line></svg>
+            </button>
+        </div>
+         <div id="report-fab-wrapper" class="fab-wrapper">
+             <span class="fab-label">Reportar</span>
+            <button id="report-fab" class="fab">+</button>
+        </div>
+    </div>
+    
+    <!-- Modales (ventanas emergentes) -->
+    <div id="report-modal" class="modal">
+        <button class="modal-close-btn">&times;</button>
+        <h3>Crear un Reporte</h3>
+        <div class="report-grid">
+             <button class="report-category-btn" data-type="hazard"><svg viewBox="0 0 24 24" fill="none" stroke="#f44336" stroke-width="2"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"></path><line x1="12" y1="9" x2="12" y2="13"></line><line x1="12" y1="17" x2="12.01" y2="17"></line></svg><span>Peligro</span></button>
+             <button class="report-category-btn" data-type="weather"><svg viewBox="0 0 24 24" fill="none" stroke="#2196f3" stroke-width="2"><path d="M22.5 15.5 A5 5 0 0 1 17.5 20.5 A5 5 0 0 1 12.5 15.5 A5 5 0 0 1 17.5 10.5 A5 5 0 0 1 22.5 15.5 z"></path><path d="M15.5 4.5 A5 5 0 0 1 10.5 9.5 A5 5 0 0 1 5.5 4.5 A5 5 0 0 1 10.5 -0.5 A5 5 0 0 1 15.5 4.5 z"></path><path d="M8.5 15.5 A5 5 0 0 1 3.5 20.5 A5 5 0 0 1 -1.5 15.5 A5 5 0 0 1 3.5 10.5 A5 5 0 0 1 8.5 15.5 z"></path></svg><span>Clima</span></button>
+             <button class="report-category-btn" data-type="authorities"><svg viewBox="0 0 24 24" fill="none" stroke="#ff9800" stroke-width="2"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon></svg><span>Autoridad</span></button>
+             <button class="report-category-btn" data-type="accident"><svg viewBox="0 0 24 24" fill="none" stroke="#9c27b0" stroke-width="2"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"></path><path d="M13.73 21a2 2 0 0 1-3.46 0"></path><line x1="1" y1="1" x2="23" y2="23"></line></svg><span>Accidente</span></button>
+             <button class="report-category-btn" data-type="sighting"><svg viewBox="0 0 24 24" fill="none" stroke="#4caf50" stroke-width="2"><path d="M17.2,11.3C19,8.7,18.4,5,15.7,3.2S10,2.6,8.2,5.2S8.8,11,11.5,12.8C14.3,14.6,17.2,11.3,17.2,11.3z"></path><path d="M2,14S5.6,12.3,8.2,14.1s5.2,1.2,5.2,1.2"></path><path d="M11.5,12.8S14,19,9,22"></path></svg><span>Avistamiento</span></button>
+        </div>
+    </div>
+    <div id="route-modal" class="modal">
+        <button class="modal-close-btn">&times;</button>
+        <h3>Planificar Ruta por Coordenadas</h3>
+        <div class="form-group">
+            <label for="lat-input">Latitud (Ej: -33.45)</label>
+            <input type="number" id="lat-input" placeholder="Latitud del destino">
+        </div>
+        <div class="form-group">
+            <label for="lon-input">Longitud (Ej: -70.67)</label>
+            <input type="number" id="lon-input" placeholder="Longitud del destino">
+        </div>
+        <p id="coord-error">Por favor, introduce coordenadas válidas.</p>
+        <button id="plot-route-btn">Trazar Ruta</button>
+    </div>
+
+    <!-- Panel de información de la ruta (abajo) -->
+    <div id="route-info-panel">
+        <h4>Información de la Ruta</h4>
+        <p id="route-summary">Calculando...</p>
+    </div>
+    
+    <!-- Carga de Scripts -->
+    <script src="script.js" type="module"></script>
+</body>
+</html>
+
